@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1976d2">
+  <meta name="description" content="Ứng dụng Web PWA ôn tập trắc nghiệm Tin học 12 tự động nạp đề Word và PDF chạy ngoại tuyến">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Ôn Tập Tin Học 12 - PWA Ngoại Tuyến</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Thanh tiêu đề ứng dụng -->
+    <header class="app-header">
+      <div class="header-left">
+        <span class="app-badge">PWA v2</span>
+        <h1 class="app-title">TIN HỌC 12</h1>
+      </div>
+      <div class="header-right">
+        <button id="btn-open-import" class="btn-icon" title="Nạp đề thi Word hoặc Dán văn bản">
+          📁 Nạp đề
+        </button>
+        <span id="connection-badge" class="badge-online">Trực tuyến</span>
+      </div>
+    </header>
+
+    <!-- Thanh trạng thái nguồn đề thi hiện hành -->
+    <div class="exam-status-bar">
+      <div class="exam-info">
+        <span class="exam-icon">📖</span>
+        <span id="exam-source-title">Đề thi: Ngân hàng mặc định (4 câu)</span>
+      </div>
+      <button id="btn-reset-default" class="btn-link hidden" onclick="resetToDefaultExam()">Khôi phục mặc định</button>
+    </div>
+
+    <!-- Thanh tiến trình học tập -->
+    <div class="progress-section">
+      <div class="progress-info">
+        <span id="progress-text">Câu 1 / 10</span>
+        <span id="current-score-text">Điểm: 0.00</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div id="progress-bar-fill" class="progress-bar-fill" style="width: 10%;"></div>
+      </div>
+    </div>
+
+    <!-- Khung nội dung câu hỏi -->
+    <main class="main-content">
+      <div id="quiz-card" class="quiz-card">
+        <div class="card-header">
+          <span id="question-topic" class="badge-topic">Chủ đề B: Mạng máy tính</span>
+          <span id="question-type-badge" class="badge-type">Trắc nghiệm</span>
+        </div>
+
+        <div id="question-body" class="question-body">
+          <p id="question-text" class="question-text">Đang nạp ngân hàng câu hỏi...</p>
+        </div>
+
+        <!-- Vùng chứa các lựa chọn trả lời (Sinh mã động qua JavaScript) -->
+        <div id="options-container" class="options-container"></div>
+
+        <!-- Hộp phản hồi & Lời giải thích -->
+        <div id="explanation-box" class="explanation-box hidden">
+          <div class="explanation-title">Giải thích đáp án:</div>
+          <div id="explanation-text" class="explanation-text"></div>
+        </div>
+      </div>
+
+      <!-- Màn hình kết quả chung cuộc -->
+      <div id="result-screen" class="result-screen hidden">
+        <div class="result-card">
+          <div class="trophy-icon">🏆</div>
+          <h2 class="result-title">KẾT QUẢ ÔN TẬP</h2>
+          <div class="score-display">
+            <span id="final-score" class="big-score">0.0</span>
+            <span class="max-score">/ 10.0</span>
+          </div>
+          <p id="result-evaluation" class="result-evaluation">Xuất sắc!</p>
+          
+          <div class="result-stats">
+            <div class="stat-item">
+              <span class="stat-label">Tỷ lệ chính xác</span>
+              <span id="stat-percent" class="stat-value text-primary">0%</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Tổng số câu hỏi</span>
+              <span id="stat-total-q" class="stat-value">10</span>
+            </div>
+          </div>
+
+          <div class="result-actions">
+            <button class="btn btn-primary" onclick="restartQuiz()">Làm lại đề thi</button>
+            <button class="btn btn-secondary" onclick="restartWithShuffle()">Xáo trộn ngẫu nhiên</button>
+            <button class="btn btn-outline" onclick="openImportModal()">Nạp đề thi khác</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Thanh điều hướng chân trang -->
+    <footer id="quiz-footer" class="app-footer">
+      <button id="btn-submit" class="btn btn-action" onclick="handleSubmitAnswer()">Kiểm tra đáp án</button>
+      <button id="btn-next" class="btn btn-primary hidden" onclick="handleNextQuestion()">Câu tiếp theo ❯</button>
+    </footer>
+
+    <!-- MODAL NẠP ĐỀ THI TỰ ĐỘNG TỪ FILE WORD / TEXT -->
+    <div id="import-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <h3 class="modal-title">Nạp đề thi tự động</h3>
+            <span class="modal-subtitle">Hỗ trợ tệp Word (.docx) và Văn bản sao chép (từ PDF, Sách)</span>
+          </div>
+          <button class="btn-close-modal" onclick="closeImportModal()">&times;</button>
+        </div>
+
+        <div class="modal-body">
+          <!-- Hộp quy chuẩn định dạng đề thi -->
+          <div class="format-guide-box">
+            <b>Quy chuẩn cấu trúc đề thi để nhận diện tự động:</b>
+            <ul>
+              <li><b>Trắc nghiệm 4 lựa chọn:</b> <code>Câu 1: ...</code> theo sau là <code>A. ...</code>, <code>B. ...</code>, <code>C. ...</code>, <code>D. ...</code> và <code>Đáp án: B</code> (hoặc <code>Lời giải: ...</code>).</li>
+              <li><b>Trắc nghiệm Đúng / Sai:</b> <code>Câu 2: ...</code> theo sau là các ý <code>a) ... (Đúng)</code>, <code>b) ... (Sai)</code> hoặc ghi ở cuối <code>Đáp án: a - Đ, b - S, c - Đ, d - S</code>.</li>
+            </ul>
+          </div>
+
+          <!-- Các thẻ chuyển tab -->
+          <div class="modal-tabs">
+            <button id="tab-btn-docx" class="modal-tab active" onclick="switchImportTab('docx')">📄 Tải tệp Word (.docx)</button>
+            <button id="tab-btn-text" class="modal-tab" onclick="switchImportTab('text')">📋 Dán văn bản (PDF / Sách)</button>
+          </div>
+
+          <!-- Tab 1: Tải tệp Docx -->
+          <div id="tab-content-docx" class="tab-content active">
+            <div class="file-dropzone" onclick="document.getElementById('docx-input').click()">
+              <div class="dropzone-icon">📁</div>
+              <div class="dropzone-text"><b>Bấm để chọn tệp .docx</b> từ máy tính hoặc điện thoại</div>
+              <div class="dropzone-sub">Trình duyệt tự giải nén và phân tích trực tiếp, không cần tải lên máy chủ!</div>
+              <input type="file" id="docx-input" accept=".docx" style="display: none;" onchange="handleDocxFileSelect(event)">
+            </div>
+            <div id="docx-filename-badge" class="file-name-badge hidden">
+              <span>Đã chọn: <b id="docx-filename-text"></b></span>
+            </div>
+          </div>
+
+          <!-- Tab 2: Dán văn bản thô -->
+          <div id="tab-content-text" class="tab-content hidden">
+            <p class="tab-hint">Sao chép văn bản từ sách PDF, tài liệu Word hoặc website và dán vào khung dưới:</p>
+            <textarea id="paste-text-input" class="paste-textarea" rows="8" placeholder="Dán nội dung đề thi vào đây...&#10;&#10;Ví dụ:&#10;Câu 1: Thiết bị nào dùng để định tuyến?&#10;A. Switch&#10;B. Router&#10;C. Hub&#10;D. Repeater&#10;Đáp án: B"></textarea>
+          </div>
+
+          <!-- Thông báo kết quả nạp -->
+          <div id="import-msg" class="import-msg hidden"></div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-secondary" onclick="closeImportModal()">Đóng</button>
+          <button id="btn-do-import" class="btn btn-primary" onclick="executeImport()">Phân tích & Bắt đầu làm bài</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

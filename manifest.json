@@ -1,0 +1,22 @@
+{
+  "name": "Ôn Tập Tin Học 12 - PWA Ngoại Tuyến",
+  "short_name": "TinHoc12",
+  "description": "Ứng dụng ôn tập trắc nghiệm Tin học 12 hỗ trợ học tập mọi lúc mọi nơi kể cả khi mất mạng",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#1976d2",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
