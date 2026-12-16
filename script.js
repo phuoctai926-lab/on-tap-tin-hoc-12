@@ -2,7 +2,7 @@ let questions = [];
 let currentIndex = 0;
 let userAnswers = {};
 let totalScore = 0;
-let isAnswerSubmitted = false;
+let isAnswerSubmitted = false;  
 let correctCount = 0;
 
 // Trạng thái nạp đề thi
@@ -279,9 +279,6 @@ function showFinalResults() {
   document.getElementById("stat-percent").textContent = `${Math.round((totalScore / maxScore) * 100)}%`;
   document.getElementById("stat-total-q").textContent = questions.length;
   document.getElementById("result-evaluation").textContent += " Đúng hoàn toàn " + correctCount + "/" + questions.length + " câu.";
-  let best = parseFloat(localStorage.getItem("tin12_best")) || 0;
-  if (normalized > best) { best = normalized; localStorage.setItem("tin12_best", best.toFixed(1)); }
-  document.getElementById("result-evaluation").textContent += " Điểm cao nhất: " + best.toFixed(1);
 }
 
 function restartQuiz() {
